@@ -1111,16 +1111,23 @@ body {
 
 /* --- Stickers posés sur le frigo --- */
 .sticker-layer {
-  position: fixed;
-  inset: 0;
+  /* absolute ancré à l'origine du document : la couche (et ses stickers)
+     défile AVEC la page. height:0 = elle n'ajoute pas de hauteur, ses
+     enfants en position absolue ne sont pas rognés. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
   z-index: 40;
   pointer-events: none; /* la couche laisse passer les clics… */
 }
 
 .sticker {
-  /* fixed = collé à l'écran : les stickers ne défilent PAS avec la page.
-     (les coordonnées x/y sont déjà relatives à la fenêtre) */
-  position: fixed;
+  /* absolute = posé sur la PAGE (pas l'écran) : le sticker reste à l'endroit
+     du frigo où on l'a laissé et défile avec le contenu.
+     (les coordonnées x/y sont relatives au document, scroll inclus) */
+  position: absolute;
   font-size: 2.2rem;
   line-height: 1;
   cursor: grab;
@@ -1724,7 +1731,9 @@ body[data-theme='nuit'] {
    Post-its (notes texte collées sur le frigo)
    ============================================================ */
 .note {
-  position: fixed;
+  /* absolute = posé sur la PAGE : le post-it reste à sa place sur le frigo
+     et défile avec le contenu (coordonnées x/y relatives au document). */
+  position: absolute;
   z-index: 38;
   width: 160px;
   padding: 4px 8px 8px;

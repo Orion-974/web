@@ -13,17 +13,20 @@ type Props = {
 
 // Les post-its texte collés sur le frigo. Chacun se déplace en attrapant sa
 // barre du haut (la punaise), pour qu'on puisse écrire dans le texte sans le
-// déplacer par accident. Position « fixed » = ils ne défilent pas avec la page.
+// déplacer par accident. Position « absolute » = ils restent à leur place sur
+// le frigo et défilent avec la page (coordonnées relatives au document).
 export function NotesLayer({ notes, onMove, onText, onCycleColor, onRemove, readOnly = false }: Props) {
   function startDrag(e: PointerEvent, note: FridgeNote) {
     if (readOnly) return
     e.preventDefault()
-    const offsetX = e.clientX - note.x
-    const offsetY = e.clientY - note.y
+    // clientX/Y (écran) + scroll = position dans la page, comme note.x/y.
+    const offsetX = e.clientX + window.scrollX - note.x
+    const offsetY = e.clientY + window.scrollY - note.y
 
     function onPointerMove(ev: globalThis.PointerEvent) {
-      const x = Math.max(0, Math.min(window.innerWidth - 170, ev.clientX - offsetX))
-      const y = Math.max(0, Math.min(window.innerHeight - 60, ev.clientY - offsetY))
+      const doc = document.documentElement
+      const x = Math.max(0, Math.min(doc.scrollWidth - 170, ev.clientX + window.scrollX - offsetX))
+      const y = Math.max(0, Math.min(doc.scrollHeight - 60, ev.clientY + window.scrollY - offsetY))
       onMove(note.id, x, y)
     }
     function onPointerUp() {

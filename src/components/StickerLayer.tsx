@@ -15,14 +15,17 @@ type Props = {
 export function StickerLayer({ stickers, onMove, onRemove, readOnly = false }: Props) {
   function startDrag(e: PointerEvent, sticker: Sticker) {
     e.preventDefault()
+    // Les coordonnées du sticker sont relatives à la PAGE (scroll inclus).
+    // clientX/Y sont relatives à l'écran → on ajoute le scroll pour comparer.
     // Décalage entre le clic et le coin du sticker, pour qu'il ne "saute" pas.
-    const offsetX = e.clientX - sticker.x
-    const offsetY = e.clientY - sticker.y
+    const offsetX = e.clientX + window.scrollX - sticker.x
+    const offsetY = e.clientY + window.scrollY - sticker.y
 
     function onPointerMove(ev: globalThis.PointerEvent) {
-      // On garde le sticker dans la fenêtre.
-      const x = Math.max(0, Math.min(window.innerWidth - 40, ev.clientX - offsetX))
-      const y = Math.max(0, Math.min(window.innerHeight - 40, ev.clientY - offsetY))
+      const doc = document.documentElement
+      // Position visée dans la page, gardée à l'intérieur du document.
+      const x = Math.max(0, Math.min(doc.scrollWidth - 40, ev.clientX + window.scrollX - offsetX))
+      const y = Math.max(0, Math.min(doc.scrollHeight - 40, ev.clientY + window.scrollY - offsetY))
       onMove(sticker.id, x, y)
     }
     function onPointerUp() {
