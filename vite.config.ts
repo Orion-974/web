@@ -26,8 +26,8 @@ export default defineConfig({
       minify: false,
       manifest: {
         lang: 'fr',
-        name: 'Frigo & post-its — Liste de courses',
-        short_name: 'Mon Frigo',
+        name: 'Frigloo — Liste de courses',
+        short_name: 'Frigloo',
         description: 'Listes de courses sur un frigo : partage, photos, déco.',
         theme_color: '#16a34a',
         background_color: '#cdd2d8',

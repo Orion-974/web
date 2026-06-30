@@ -50,7 +50,7 @@ export function AuthScreen() {
   return (
     <div className="auth">
       <form className="auth__card" onSubmit={handleSubmit}>
-        <h1 className="auth__title">🧲 Mon frigo</h1>
+        <h1 className="auth__title">Frigloo</h1>
         <p className="auth__subtitle">
           {mode === 'signin'
             ? 'Connecte-toi pour retrouver tes listes.'
