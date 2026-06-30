@@ -108,6 +108,19 @@ list_members ( list_id → lists, user_id → users, role )
 ## 🧩 Retouches
 - [x] Stickers **fixes au scroll** : `.sticker` passé en `position: fixed`
       (ne défilent plus avec la page).
+- [x] Renommage **« Frigloo »** (écran connexion, titre onglet, manifeste PWA).
+      Déployé sur https://frigloo.netlify.app/ (push à refaire quand prêt).
+- [x] **Rangement de la barre d'outils** : écran principal = `Calculatrice` +
+      `👤 Mon profil`. Le menu profil (`ProfileMenu`) regroupe : Ajouter une
+      photo, Personnaliser, Partage de frigo, Déconnexion.
+- [x] Intégrer le **logo Frigloo** : écran de connexion (logo à gauche + nom),
+      favicon `logo.svg`, icônes PWA 192/512 régénérées depuis `logo.png`.
+- [~] **Post-its texte** ✅ (codé) : bouton « 📝 Post-it » (écran principal)
+      pose une note déplaçable (texte modifiable, 5 couleurs, punaise),
+      sauvegardée en base (`notes`), visible en visite. Table+RLS+lecture
+      visiteur dans `supabase/schema_notes.sql`. Composant `NotesLayer`
+      (position fixed, glisser par la barre du haut). **Reste : Louis lance
+      `schema_notes.sql` puis teste.**
 
 ### Conséquences / points d'attention
 - L'app devient « en ligne » (internet requis) → le mode hors-ligne viendra

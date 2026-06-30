@@ -50,7 +50,10 @@ export function AuthScreen() {
   return (
     <div className="auth">
       <form className="auth__card" onSubmit={handleSubmit}>
-        <h1 className="auth__title">Frigloo</h1>
+        <div className="auth__brand">
+          <img className="auth__logo" src="/pwa-192.png" alt="" aria-hidden="true" />
+          <h1 className="auth__title">Frigloo</h1>
+        </div>
         <p className="auth__subtitle">
           {mode === 'signin'
             ? 'Connecte-toi pour retrouver tes listes.'

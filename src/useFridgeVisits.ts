@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import type { FridgeTheme } from './components/FridgeSettings'
 import type {
+  FridgeNote,
   FridgePhoto,
   FridgeVisitor,
+  NoteColor,
   PhotoSize,
   Sticker,
   VisitableFridge,
@@ -16,6 +18,7 @@ export type VisitedFridge = {
   ownerEmail: string
   photos: FridgePhoto[]
   stickers: Sticker[]
+  notes: FridgeNote[]
   theme: FridgeTheme
   customColor: string
 }
@@ -167,6 +170,18 @@ export function useFridgeVisits() {
         y: Number(s.y),
       }))
 
+      const { data: noteRows } = await supabase
+        .from('notes')
+        .select('*')
+        .eq('owner_id', ownerId)
+      const notes: FridgeNote[] = (noteRows ?? []).map((n) => ({
+        id: n.id as string,
+        text: n.text as string,
+        x: Number(n.x),
+        y: Number(n.y),
+        color: n.color as NoteColor,
+      }))
+
       const { data: settingsRow } = await supabase
         .from('settings')
         .select('*')
@@ -178,6 +193,7 @@ export function useFridgeVisits() {
         ownerEmail,
         photos,
         stickers,
+        notes,
         theme: (settingsRow?.theme as FridgeTheme) ?? 'acier',
         customColor: (settingsRow?.custom_color as string) ?? '#cdd2d8',
       }

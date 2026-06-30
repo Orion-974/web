@@ -8,6 +8,9 @@ dist-ssr
 # Caches de compilation TypeScript
 *.tsbuildinfo
 
+# Image de référence (maquette d'idée), pas utile au site
+public/idea.png
+
 # Variables d'environnement (contiennent l'URL + clé Supabase).
 # On ne les met JAMAIS sur git. Le modèle à copier est .env.example.
 .env

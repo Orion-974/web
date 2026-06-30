@@ -18,7 +18,7 @@ export default defineConfig({
     // registerType 'autoUpdate' = la nouvelle version s'installe toute seule.
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['cart.svg'],
+      includeAssets: ['logo.svg'],
       // On ne minifie pas le service worker : sa minification tourne dans un
       // worker thread où la variable globale « crypto » manque (Node 18).
       // Le SW est minuscule, l'impact est négligeable.

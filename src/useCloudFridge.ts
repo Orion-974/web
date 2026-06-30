@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import type { FridgeTheme } from './components/FridgeSettings'
-import type { FridgePhoto, PhotoSize, Sticker } from './types'
+import { NOTE_COLORS, type FridgeNote, type FridgePhoto, type NoteColor, type PhotoSize, type Sticker } from './types'
 
 // ============================================================
 //  useCloudFridge : la personnalisation du frigo, branchée sur Supabase.
@@ -24,6 +24,7 @@ export function useCloudFridge() {
   const [uid, setUid] = useState<string | null>(null)
   const [photos, setPhotos] = useState<PhotoRecord[]>([])
   const [stickers, setStickers] = useState<Sticker[]>([])
+  const [notes, setNotes] = useState<FridgeNote[]>([])
   const [theme, setThemeState] = useState<FridgeTheme>('acier')
   const [customColor, setCustomColorState] = useState<string>('#cdd2d8')
   const [loading, setLoading] = useState(true)
@@ -67,6 +68,7 @@ export function useCloudFridge() {
       }
 
       const { data: stickerRows } = await supabase.from('stickers').select('*')
+      const { data: noteRows } = await supabase.from('notes').select('*')
       const { data: settingsRow } = await supabase
         .from('settings')
         .select('*')
@@ -80,6 +82,15 @@ export function useCloudFridge() {
           emoji: s.emoji as string,
           x: Number(s.x),
           y: Number(s.y),
+        })),
+      )
+      setNotes(
+        (noteRows ?? []).map((n) => ({
+          id: n.id as string,
+          text: n.text as string,
+          x: Number(n.x),
+          y: Number(n.y),
+          color: n.color as NoteColor,
         })),
       )
       if (settingsRow) {
@@ -219,6 +230,48 @@ export function useCloudFridge() {
   }
 
   // ----------------------------------------------------------
+  //  POST-ITS (notes texte)
+  // ----------------------------------------------------------
+  // On pose le nouveau post-it dans l'espace de DROITE du frigo (vide en
+  // général), un peu vers le haut, avec un léger décalage aléatoire.
+  function addNote() {
+    const id = crypto.randomUUID()
+    const x = Math.min(window.innerWidth - 200, window.innerWidth * 0.78)
+    const y = 130 + Math.random() * 120
+    const note: FridgeNote = { id, text: '', x, y, color: 'jaune' }
+    setNotes((cur) => [...cur, note])
+    run(supabase.from('notes').insert({ id, text: '', x, y, color: 'jaune' }))
+  }
+
+  function updateNoteText(id: string, text: string) {
+    setNotes((cur) => cur.map((n) => (n.id === id ? { ...n, text } : n)))
+    run(supabase.from('notes').update({ text }).eq('id', id))
+  }
+
+  function moveNote(id: string, x: number, y: number) {
+    setNotes((cur) => cur.map((n) => (n.id === id ? { ...n, x, y } : n)))
+    run(supabase.from('notes').update({ x, y }).eq('id', id))
+  }
+
+  // Change la couleur du post-it (fait défiler la palette).
+  function cycleNoteColor(id: string) {
+    let next: NoteColor = 'jaune'
+    setNotes((cur) =>
+      cur.map((n) => {
+        if (n.id !== id) return n
+        next = NOTE_COLORS[(NOTE_COLORS.indexOf(n.color) + 1) % NOTE_COLORS.length]
+        return { ...n, color: next }
+      }),
+    )
+    run(supabase.from('notes').update({ color: next }).eq('id', id))
+  }
+
+  function removeNote(id: string) {
+    setNotes((cur) => cur.filter((n) => n.id !== id))
+    run(supabase.from('notes').delete().eq('id', id))
+  }
+
+  // ----------------------------------------------------------
   //  RÉGLAGES (thème + couleur)
   // ----------------------------------------------------------
   function setTheme(next: FridgeTheme) {
@@ -249,6 +302,7 @@ export function useCloudFridge() {
   return {
     photos: photos as FridgePhoto[],
     stickers,
+    notes,
     theme,
     customColor,
     loading,
@@ -264,6 +318,11 @@ export function useCloudFridge() {
     addSticker,
     moveSticker,
     removeSticker,
+    addNote,
+    updateNoteText,
+    moveNote,
+    cycleNoteColor,
+    removeNote,
     setTheme,
     chooseCustomColor,
   }

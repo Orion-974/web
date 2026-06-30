@@ -105,6 +105,19 @@ export type Sticker = {
   y: number
 }
 
+// Les couleurs possibles d'un post-it.
+export const NOTE_COLORS = ['jaune', 'menthe', 'bleu', 'rose', 'vert'] as const
+export type NoteColor = (typeof NOTE_COLORS)[number]
+
+// Un post-it texte collé librement sur le frigo (note écrite à la main).
+export type FridgeNote = {
+  id: string
+  text: string
+  x: number
+  y: number
+  color: NoteColor
+}
+
 // La couleur de post-it associée à chaque rayon.
 // Record<Category, string> = un objet qui DOIT avoir une couleur pour
 // chaque catégorie (TypeScript râle si on en oublie une).

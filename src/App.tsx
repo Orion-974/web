@@ -11,6 +11,8 @@ import { ShoppingList } from './components/ShoppingList'
 import { ShareDialog } from './components/ShareDialog'
 import { InvitationDialog } from './components/InvitationDialog'
 import { FridgeVisitDialog } from './components/FridgeVisitDialog'
+import { ProfileMenu } from './components/ProfileMenu'
+import { NotesLayer } from './components/NotesLayer'
 import { useFridgeVisits, type VisitedFridge } from './useFridgeVisits'
 import { useLocalStorage } from './useLocalStorage'
 import { useCloudLists } from './useCloudLists'
@@ -89,14 +91,17 @@ export default function App({ user, onSignOut }: AppProps = {}) {
   // boîte maison plutôt que via le confirm() du navigateur.
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
 
-  // Le panneau ouvert sur le frigo (calculatrice, personnalisation, frigos).
-  const [panel, setPanel] = useState<'calc' | 'settings' | 'visitors' | null>(null)
+  // Le panneau ouvert sur le frigo (profil, calculatrice, perso, frigos).
+  const [panel, setPanel] = useState<
+    'calc' | 'settings' | 'visitors' | 'profil' | null
+  >(null)
 
   // Personnalisation du frigo (photos, stickers, thème, couleur) : tout vient
   // maintenant de la base Supabase, par compte. Le hook gère Storage + tables.
   const {
     photos,
     stickers,
+    notes,
     theme,
     customColor,
     error: fridgeError,
@@ -111,6 +116,11 @@ export default function App({ user, onSignOut }: AppProps = {}) {
     addSticker,
     moveSticker,
     removeSticker,
+    addNote,
+    updateNoteText,
+    moveNote,
+    cycleNoteColor,
+    removeNote,
     setTheme,
     chooseCustomColor,
   } = useCloudFridge()
@@ -120,6 +130,7 @@ export default function App({ user, onSignOut }: AppProps = {}) {
   const shownColor = visiting ? visiting.customColor : customColor
   const shownPhotos = visiting ? visiting.photos : photos
   const shownStickers = visiting ? visiting.stickers : stickers
+  const shownNotes = visiting ? visiting.notes : notes
 
   // On applique le thème au <body> via un attribut data-theme lu par le CSS.
   useEffect(() => {
@@ -286,21 +297,23 @@ export default function App({ user, onSignOut }: AppProps = {}) {
           </button>
         ) : (
           <>
-            <button
-              className="magnet-btn"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Ajouter une photo
-            </button>
+            {/* Sur l'écran principal : la calculatrice + l'accès au profil.
+                Le reste (photo, perso, partage de frigo, déconnexion) est
+                rangé dans « Mon profil ». */}
             <button className="magnet-btn" onClick={() => setPanel('calc')}>
               Calculatrice
             </button>
-            <button className="magnet-btn" onClick={() => setPanel('settings')}>
-              Personnaliser
+            <button className="magnet-btn" onClick={addNote}>
+              📝 Post-it
             </button>
-            <button className="magnet-btn" onClick={() => setPanel('visitors')}>
-              🏠 Frigos
+            <button
+              className="magnet-btn magnet-btn--account"
+              onClick={() => setPanel('profil')}
+              title={user ? `Connecté : ${user}` : undefined}
+            >
+              👤 Mon profil
             </button>
+            {/* Champ fichier caché, déclenché depuis « Mon profil ». */}
             <input
               ref={fileInputRef}
               type="file"
@@ -309,15 +322,6 @@ export default function App({ user, onSignOut }: AppProps = {}) {
               onChange={handlePhotoFile}
             />
           </>
-        )}
-        {onSignOut && (
-          <button
-            className="magnet-btn magnet-btn--account"
-            onClick={onSignOut}
-            title={user ? `Connecté : ${user}` : undefined}
-          >
-            👋 Déconnexion
-          </button>
         )}
       </div>
 
@@ -464,6 +468,21 @@ export default function App({ user, onSignOut }: AppProps = {}) {
           onClose={() => setPanel(null)}
         />
       )}
+
+      {/* Menu « Mon profil » : regroupe photo, perso, partage frigo, déconnexion. */}
+      {panel === 'profil' && (
+        <ProfileMenu
+          email={user}
+          onAddPhoto={() => {
+            setPanel(null)
+            fileInputRef.current?.click()
+          }}
+          onPersonalize={() => setPanel('settings')}
+          onShareFridge={() => setPanel('visitors')}
+          onSignOut={onSignOut}
+          onClose={() => setPanel(null)}
+        />
+      )}
       </div>
 
       <FridgeSide
@@ -485,6 +504,15 @@ export default function App({ user, onSignOut }: AppProps = {}) {
         stickers={shownStickers}
         onMove={moveSticker}
         onRemove={removeSticker}
+        readOnly={!!visiting}
+      />
+
+      <NotesLayer
+        notes={shownNotes}
+        onMove={moveNote}
+        onText={updateNoteText}
+        onCycleColor={cycleNoteColor}
+        onRemove={removeNote}
         readOnly={!!visiting}
       />
     </div>
