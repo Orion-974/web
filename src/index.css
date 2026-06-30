@@ -1,0 +1,1648 @@
+:root {
+  --green: #16a34a;
+  --green-dark: #15803d;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --danger: #ef4444;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* --- Le frigo : un fond en acier brossé ---
+   On superpose deux dégradés : un vertical pour la lumière, et de fines
+   rayures verticales (repeating-linear-gradient) pour l'effet métal brossé. */
+body {
+  margin: 0;
+  font-family: 'Patrick Hand', 'Segoe UI', system-ui, sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.35) 0px,
+      rgba(255, 255, 255, 0.35) 1px,
+      rgba(0, 0, 0, 0.04) 2px,
+      rgba(0, 0, 0, 0.04) 3px
+    ),
+    linear-gradient(180deg, #e9ecef 0%, #cdd2d8 50%, #b9bfc6 100%);
+  background-attachment: fixed;
+}
+
+/* La page : zone gauche | application centrale | zone droite */
+.page {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 0 8px;
+}
+
+.app {
+  flex: 0 1 620px;
+  padding: 24px 16px 64px;
+}
+
+/* --- Zones latérales pour les photos --- */
+.fridge-side {
+  flex: 0 0 168px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding-top: 70px;
+  min-height: 1px; /* garde la colonne présente même vide */
+}
+
+/* Un polaroïd aimanté */
+.photo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fff;
+  padding: 8px 8px 6px;
+  border-radius: 2px;
+  box-shadow: 2px 6px 12px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+/* tailles prédéfinies */
+.photo--s {
+  width: 96px;
+}
+.photo--m {
+  width: 132px;
+}
+.photo--l {
+  width: 168px;
+}
+
+.photo:nth-child(2n) {
+  transform: rotate(2.5deg);
+}
+.photo:nth-child(2n + 1) {
+  transform: rotate(-2deg);
+}
+
+.photo:hover {
+  transform: rotate(0deg) scale(1.03);
+  z-index: 3;
+}
+
+/* la photo en cours de glissement devient translucide */
+.photo--dragging {
+  opacity: 0.4;
+}
+
+/* le magnet en haut du polaroïd */
+.photo::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #74c0fc, #1971c2);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+  z-index: 1;
+}
+
+.photo__img {
+  display: block;
+  width: 100%;
+  border-radius: 1px;
+  cursor: grab;
+}
+
+.photo__img:active {
+  cursor: grabbing;
+}
+
+/* la légende manuscrite sous la photo */
+.photo__caption {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 1rem;
+  text-align: center;
+  color: #444;
+  width: 100%;
+  padding: 2px 0;
+}
+
+.photo__caption:focus {
+  outline: none;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
+}
+
+.photo__caption::placeholder {
+  color: #bbb;
+}
+
+.photo__actions {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.photo:hover .photo__actions {
+  opacity: 1;
+}
+
+.photo__btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.photo__btn--remove:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* Sur écran étroit : les zones passent au-dessus/en dessous, en ligne */
+@media (max-width: 920px) {
+  .page {
+    flex-direction: column;
+    align-items: center;
+  }
+  .fridge-side {
+    flex: none;
+    width: 100%;
+    max-width: 620px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-top: 0;
+  }
+  .fridge-side--left:empty,
+  .fridge-side--right:empty {
+    display: none;
+  }
+}
+
+/* --- En-tête : une plaque magnétique vissée sur le frigo --- */
+.app__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 14px 20px;
+  background: linear-gradient(180deg, #fafafa, #e7eaee);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.app__header h1 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.app__count {
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* --- Barre des listes : des étiquettes/onglets aimantés --- */
+.lists-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+/* onglet normal (cliquable pour changer de liste) */
+.list-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+  font-family: inherit;
+  font-size: 1.15rem;
+  color: var(--text);
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.list-tab--active {
+  background: #fffdf7;
+  font-weight: 700;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.3);
+}
+
+.list-tab__count {
+  font-size: 0.75rem;
+  font-weight: 400;
+  background: rgba(0, 0, 0, 0.12);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 1px 7px;
+  min-width: 20px;
+  text-align: center;
+}
+
+/* ligne d'édition d'une liste (mode "Éditer") */
+.list-tab--edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fffdf7;
+  border-radius: 8px;
+  padding: 4px 6px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+}
+
+.list-tab__edit-input {
+  font-family: inherit;
+  font-size: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  width: 130px;
+}
+
+.list-tab__edit-input:focus {
+  outline: 2px solid var(--green);
+  border-color: transparent;
+}
+
+.list-tab__move {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.8rem;
+  padding: 6px 4px;
+  transition: color 0.15s;
+}
+
+.list-tab__move:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.list-tab__move:not(:disabled):hover {
+  color: var(--text);
+}
+
+/* bouton supprimer : rouge, dans la DA */
+.list-tab__delete {
+  background: var(--danger);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.list-tab__delete:hover {
+  background: #c81e1e;
+}
+
+.lists-bar__add {
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px dashed rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.lists-bar__add:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* bouton Éditer / Terminé */
+.lists-bar__edit {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.lists-bar__edit:hover {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+/* --- Formulaire d'ajout : un bloc-notes aimanté --- */
+.add-form {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #fffdf7;
+  padding: 18px 14px 14px;
+  border-radius: 4px;
+  box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.25);
+  margin-bottom: 32px;
+}
+
+/* le magnet rouge qui tient le bloc-notes */
+.add-form::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8787, #c92a2a);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.add-form input,
+.add-form select {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1rem;
+  background: #fff;
+  /* champs de saisie : police système, plus lisible pour taper */
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.add-form input:focus,
+.add-form select:focus {
+  outline: 2px solid var(--green);
+  border-color: transparent;
+}
+
+.add-form__name {
+  flex: 1 1 100%;
+}
+
+.add-form__qty {
+  width: 72px;
+}
+
+.add-form__unit {
+  width: 92px;
+}
+
+.add-form__category {
+  flex: 1;
+}
+
+.add-form__submit {
+  background: var(--green);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.add-form__submit:hover {
+  background: var(--green-dark);
+}
+
+/* --- Les rayons --- */
+.list__group {
+  margin-bottom: 28px;
+}
+
+.list__title {
+  display: inline-block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: rgba(31, 41, 55, 0.75);
+  padding: 4px 12px;
+  border-radius: 20px;
+  margin: 0 0 14px;
+}
+
+/* --- La grille de post-its --- */
+.list__items {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+/* Animation d'apparition : le post-it "tombe" et se pose sur le frigo.
+   Comme React garde les post-its existants, ça ne se joue que pour le
+   nouveau quand on l'ajoute. */
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-24px) rotate(-8deg) scale(0.8);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(4px) rotate(2deg) scale(1.03);
+  }
+}
+
+/* --- Un post-it --- */
+.item {
+  position: relative;
+  width: 132px;
+  min-height: 120px;
+  padding: 24px 12px 12px;
+  background: var(--postit, #fef08a);
+  border-radius: 2px;
+  box-shadow: 2px 5px 9px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s, opacity 0.3s, box-shadow 0.2s;
+  animation: pop-in 0.35s ease-out;
+}
+
+/* le magnet de chaque post-it */
+.item::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8787, #c92a2a);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* on varie l'inclinaison et la couleur des magnets pour faire "vrai" */
+.item:nth-child(3n) {
+  transform: rotate(-2.5deg);
+}
+.item:nth-child(3n + 1) {
+  transform: rotate(1.5deg);
+}
+.item:nth-child(3n + 2) {
+  transform: rotate(-0.5deg);
+}
+.item:nth-child(4n)::before {
+  background: radial-gradient(circle at 35% 30%, #74c0fc, #1971c2);
+}
+.item:nth-child(5n)::before {
+  background: radial-gradient(circle at 35% 30%, #495057, #212529);
+}
+
+.item:hover {
+  transform: rotate(0deg) scale(1.04);
+  box-shadow: 3px 8px 14px rgba(0, 0, 0, 0.3);
+  z-index: 2;
+}
+
+.item__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  height: 100%;
+  text-align: center;
+}
+
+.item__name {
+  position: relative;
+  font-size: 1.3rem;
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+/* le trait de feutre : une ligne qui part de 0 et se dessine vers 100% */
+.item__name::after {
+  content: '';
+  position: absolute;
+  top: 55%;
+  left: -2px;
+  width: 0;
+  height: 3px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 2px;
+  transform: rotate(-2deg);
+  transition: width 0.3s ease-out;
+}
+
+.item__qty {
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.item__label input[type='checkbox'] {
+  margin-top: auto;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.item--checked {
+  opacity: 0.6;
+  transform: rotate(0deg) scale(0.96);
+}
+
+/* article coché : le trait de feutre se dessine sur toute la largeur */
+.item--checked .item__name::after {
+  width: calc(100% + 4px);
+}
+
+.item__remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: none;
+  border: none;
+  color: rgba(0, 0, 0, 0.4);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.item__remove:hover {
+  color: var(--danger);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* --- Divers --- */
+.empty {
+  text-align: center;
+  color: var(--text);
+  background: #fffdf7;
+  padding: 28px;
+  border-radius: 4px;
+  box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.22);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.clear-btn {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px dashed rgba(0, 0, 0, 0.25);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.clear-btn:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* le "Vider toute la liste" : plus explicitement dangereux */
+.clear-btn--all {
+  border-style: solid;
+  border-color: rgba(239, 68, 68, 0.4);
+  color: var(--danger);
+}
+
+.clear-btn--all:hover {
+  background: #fef2f2;
+  border-color: var(--danger);
+}
+
+/* --- Boîte de confirmation (dans la DA) --- */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+  animation: fade-in 0.15s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+}
+
+/* la boîte = un bloc-notes aimanté, comme le reste du site */
+.confirm-box {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  background: #fffdf7;
+  border-radius: 6px;
+  padding: 30px 24px 22px;
+  text-align: center;
+  box-shadow: 3px 8px 24px rgba(0, 0, 0, 0.4);
+  animation: dialog-in 0.25s ease-out;
+}
+
+/* le magnet rouge en haut de la boîte */
+.confirm-box::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8787, #c92a2a);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.confirm-message {
+  font-size: 1.35rem;
+  line-height: 1.3;
+  margin: 0 0 22px;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.confirm-btn {
+  font-family: inherit;
+  font-size: 1.1rem;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 22px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.confirm-btn:active {
+  transform: translateY(1px);
+}
+
+/* Non = vert (sûr) */
+.confirm-btn--no {
+  background: var(--green);
+}
+
+.confirm-btn--no:hover {
+  background: var(--green-dark);
+}
+
+/* Oui = rouge (action dangereuse) */
+.confirm-btn--yes {
+  background: var(--danger);
+}
+
+.confirm-btn--yes:hover {
+  background: #c81e1e;
+}
+
+/* --- Outils du frigo (magnets en haut) --- */
+.fridge-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.magnet-btn {
+  position: relative;
+  background: #fffdf7;
+  border: none;
+  border-radius: 18px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  padding: 7px 14px 7px 22px;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+/* le petit point "magnet" à gauche du bouton */
+.magnet-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8787, #c92a2a);
+}
+
+.magnet-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* --- Boutons d'un article (modifier / stepper) --- */
+.item__edit {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  background: none;
+  border: none;
+  color: rgba(0, 0, 0, 0.4);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.item__edit:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.item__stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.item__stepper button {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--text);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.item__stepper button:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.item__stepper span {
+  min-width: 18px;
+  text-align: center;
+  font-size: 1rem;
+}
+
+/* --- Post-it en mode édition --- */
+.item--editing {
+  width: 168px;
+}
+
+.item-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-editor input,
+.item-editor select {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 6px;
+  background: #fff;
+  width: 100%;
+}
+
+.item-editor__row {
+  display: flex;
+  gap: 6px;
+}
+
+.item-editor__qty {
+  width: 60px;
+}
+
+.item-editor__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.item-editor__actions button {
+  flex: 1;
+  border: none;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 6px;
+  cursor: pointer;
+  color: #fff;
+}
+
+.item-editor__cancel {
+  background: var(--muted);
+}
+
+.item-editor__save {
+  background: var(--green);
+}
+
+/* --- Calculatrice --- */
+.calc,
+.settings {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: #fffdf7;
+  border-radius: 8px;
+  padding: 22px 18px 18px;
+  box-shadow: 3px 8px 24px rgba(0, 0, 0, 0.4);
+  animation: dialog-in 0.25s ease-out;
+}
+
+.calc__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: none;
+  border: none;
+  font-size: 0.9rem;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+}
+
+.calc__close:hover {
+  color: var(--danger);
+}
+
+.calc__title,
+.settings__title {
+  margin: 0 0 14px;
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.calc__budget {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+
+.calc__budget input {
+  flex: 1;
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.calc__display {
+  background: #1f2937;
+  color: #f9fafb;
+  font-family: system-ui, sans-serif;
+  font-size: 1.8rem;
+  text-align: right;
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.calc__remaining {
+  text-align: right;
+  font-size: 1.05rem;
+  margin-top: 6px;
+  color: var(--green-dark);
+}
+
+.calc__remaining--over {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.calc__keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.calc__key {
+  font-family: system-ui, sans-serif;
+  font-size: 1.2rem;
+  padding: 14px 0;
+  border: none;
+  border-radius: 8px;
+  background: #eceff3;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s, transform 0.08s;
+}
+
+.calc__key:hover {
+  background: #dfe3e9;
+}
+
+.calc__key:active {
+  transform: translateY(1px);
+}
+
+.calc__key--wide {
+  grid-column: span 2;
+}
+
+.calc__key--op {
+  background: #d1d9e6;
+  font-weight: 700;
+}
+
+.calc__key--equals {
+  background: var(--green);
+  color: #fff;
+}
+
+.calc__key--equals:hover {
+  background: var(--green-dark);
+}
+
+/* --- Personnalisation du frigo --- */
+.settings__swatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 6px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.swatch--active {
+  border-color: var(--green);
+}
+
+.swatch__preview {
+  width: 100%;
+  height: 44px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+/* l'input "couleur perso" stylé comme un aperçu carré */
+.swatch__color {
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.swatch__color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.swatch__color::-webkit-color-swatch {
+  border: none;
+  border-radius: 6px;
+}
+
+.settings__subtitle {
+  margin: 18px 0 8px;
+  font-size: 1.1rem;
+}
+
+.settings__hint {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.settings__stickers {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.sticker-pick {
+  font-size: 1.5rem;
+  line-height: 1;
+  background: #f3f4f6;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: background 0.12s, transform 0.08s;
+}
+
+.sticker-pick:hover {
+  background: #e5e7eb;
+  transform: scale(1.1);
+}
+
+/* --- Stickers posés sur le frigo --- */
+.sticker-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none; /* la couche laisse passer les clics… */
+}
+
+.sticker {
+  /* fixed = collé à l'écran : les stickers ne défilent PAS avec la page.
+     (les coordonnées x/y sont déjà relatives à la fenêtre) */
+  position: fixed;
+  font-size: 2.2rem;
+  line-height: 1;
+  cursor: grab;
+  pointer-events: auto; /* …sauf sur les stickers eux-mêmes */
+  user-select: none;
+  touch-action: none; /* le glissement tactile ne fait pas défiler la page */
+  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+.sticker:active {
+  cursor: grabbing;
+}
+
+.sticker__remove {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.sticker:hover .sticker__remove {
+  opacity: 1;
+}
+
+/* --- Thèmes de frigo (fond du body) --- */
+body[data-theme='blanc'] {
+  background: #eef0f2;
+}
+
+body[data-theme='bleu'] {
+  background: linear-gradient(180deg, #dbeafe, #bfdbfe) fixed;
+}
+
+body[data-theme='rose'] {
+  background: linear-gradient(180deg, #fce7f3, #fbcfe8) fixed;
+}
+
+body[data-theme='nuit'] {
+  background: linear-gradient(180deg, #374151, #111827) fixed;
+}
+
+/* ============================================================
+   Écran de connexion / inscription (auth)
+   Une carte « post-it » blanche posée au centre du frigo.
+   ============================================================ */
+.auth {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.auth__loading {
+  font-size: 1.4rem;
+  color: var(--text);
+}
+
+/* La carte : papier légèrement incliné, ombre douce, comme un post-it. */
+.auth__card {
+  width: 100%;
+  max-width: 340px;
+  background: #fffdf7;
+  border-radius: 6px;
+  padding: 28px 26px 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  transform: rotate(-1deg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth__title {
+  margin: 0;
+  text-align: center;
+  font-size: 2rem;
+}
+
+.auth__subtitle {
+  margin: 0 0 6px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.auth__label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.auth__input {
+  font-family: inherit;
+  font-size: 1.1rem;
+  padding: 9px 12px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.auth__input:focus {
+  outline: none;
+  border-color: var(--green);
+}
+
+.auth__message {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.98rem;
+  text-align: center;
+}
+
+.auth__message--error {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.auth__message--ok {
+  background: #dcfce7;
+  color: var(--green-dark);
+}
+
+.auth__submit {
+  font-family: inherit;
+  font-size: 1.15rem;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: var(--green);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.12s, background 0.12s;
+}
+
+.auth__submit:hover:not(:disabled) {
+  background: var(--green-dark);
+  transform: translateY(-1px);
+}
+
+.auth__submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth__switch {
+  margin: 4px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Le lien « Inscription / Connexion » est un bouton déguisé en lien. */
+.auth__switch button {
+  font-family: inherit;
+  font-size: inherit;
+  background: none;
+  border: none;
+  color: var(--green-dark);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Bouton compte (déconnexion) : un magnet, avec un point bleu plutôt que rouge. */
+.magnet-btn--account::before {
+  background: radial-gradient(circle at 35% 30%, #74c0fc, #1c7ed6);
+}
+
+/* Bandeau d'erreur (réseau / base) — papier rouge clair, refermable. */
+.cloud-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  background: #fee2e2;
+  color: #b91c1c;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.cloud-error button {
+  font-family: inherit;
+  font-size: 1rem;
+  background: none;
+  border: none;
+  color: #b91c1c;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+/* Bannière « importer mon frigo local » — post-it jaune mis en avant. */
+.import-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  background: #fef9c3;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.import-banner button {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--green);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.import-banner button:hover {
+  background: var(--green-dark);
+}
+
+/* ============================================================
+   Partage de liste
+   ============================================================ */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+  animation: fade-in 0.15s ease-out;
+}
+
+.share {
+  width: 100%;
+  max-width: 420px;
+  background: #fffdf7;
+  border-radius: 8px;
+  padding: 24px 22px 20px;
+  box-shadow: 3px 8px 24px rgba(0, 0, 0, 0.4);
+  animation: dialog-in 0.25s ease-out;
+}
+
+.share__title {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+}
+
+.share__hint {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+.share__form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.share__input {
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 8px 10px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+}
+
+.share__input:focus {
+  outline: none;
+  border-color: var(--green);
+}
+
+.share__role {
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 6px 8px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.share__add {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--green);
+  color: #fff;
+  cursor: pointer;
+}
+
+.share__add:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+
+.share__message {
+  margin: 4px 0 8px;
+  padding: 6px 10px;
+  background: #dcfce7;
+  color: var(--green-dark);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.share__list {
+  list-style: none;
+  margin: 8px 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share__empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.share__member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.share__email {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share__remove {
+  font-family: inherit;
+  font-size: 1rem;
+  background: none;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.share__close {
+  display: block;
+  width: 100%;
+  font-family: inherit;
+  font-size: 1.05rem;
+  padding: 9px;
+  border: none;
+  border-radius: 10px;
+  background: #e5e7eb;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.share__close:hover {
+  background: #d1d5db;
+}
+
+/* Onglet d'une liste partagée + étiquettes en mode édition */
+.list-tab__shared {
+  font-size: 0.9em;
+}
+
+.list-tab__share {
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #1c7ed6;
+  color: #fff;
+  cursor: pointer;
+}
+
+.list-tab__shared-tag {
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 0 6px;
+}
+
+.readonly-tag {
+  margin: 8px 0;
+  padding: 8px 12px;
+  background: #e0f2fe;
+  color: #075985;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.share__pending {
+  color: #b45309;
+  font-style: italic;
+  font-size: 0.85em;
+}
+
+/* ============================================================
+   Pop-up d'invitation (accepter / refuser)
+   ============================================================ */
+.invite__icon {
+  margin: 0 0 6px;
+  font-size: 2.2rem;
+}
+
+.invite__role {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.invite__count {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.invite-btn--no {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.invite-btn--no:hover {
+  background: #fecaca;
+}
+
+.invite-btn--yes {
+  background: var(--green);
+  color: #fff;
+}
+
+.invite-btn--yes:hover {
+  background: var(--green-dark);
+}
+
+/* ============================================================
+   Visite d'un frigo
+   ============================================================ */
+.visit__subtitle {
+  margin: 14px 0 6px;
+  font-size: 1.1rem;
+}
+
+.visit__go {
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 5px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--green);
+  color: #fff;
+  cursor: pointer;
+}
+
+.visit__go:hover {
+  background: var(--green-dark);
+}
+
+/* La carte affichée au centre quand on visite le frigo de quelqu'un. */
+.visit-card {
+  background: #fffdf7;
+  border-radius: 8px;
+  padding: 26px 22px;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.visit-card h1 {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+}
+
+.visit-card__name {
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+  color: #1c7ed6;
+  word-break: break-all;
+}
+
+.visit-card__hint {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+.visit-card__back {
+  font-family: inherit;
+  font-size: 1.05rem;
+  padding: 9px 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--green);
+  color: #fff;
+  cursor: pointer;
+}
+
+.visit-card__back:hover {
+  background: var(--green-dark);
+}
+
+/* En visite, les stickers ne se déplacent pas (curseur normal). */
+.sticker--readonly {
+  cursor: default;
+}

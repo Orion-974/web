@@ -1,0 +1,18 @@
+# Configuration de déploiement Netlify.
+
+[build]
+  # Commande qui fabrique le site (génère le dossier dist/).
+  command = "npm run build"
+  # Dossier publié (le résultat du build).
+  publish = "dist"
+
+[build.environment]
+  # Version de Node utilisée pour le build (récente = pas de souci crypto).
+  NODE_VERSION = "20"
+
+# Appli en une seule page : toute URL inconnue renvoie index.html
+# (Netlify sert d'abord les vrais fichiers : sw.js, manifest, assets…).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

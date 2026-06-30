@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+*.log
+
+# Caches de compilation TypeScript
+*.tsbuildinfo
+
+# Variables d'environnement (contiennent l'URL + clé Supabase).
+# On ne les met JAMAIS sur git. Le modèle à copier est .env.example.
+.env
+.env.*
+!.env.example
